@@ -514,6 +514,37 @@ local script = G2L["2"];
 	
 	local autoEnabled = false
 	local mutedEnabled = false
+	-- LOAD AUTO-HOP STATE
+	local function loadAutoHop()
+		local ok, data = pcall(function()
+			return readfile("tdk_autohop.txt")
+		end)
+
+		if ok and data == "true" then
+			autoEnabled = true
+			state(autoState, true)
+
+			-- start a fresh countdown immediately
+			autoToken += 1
+			local token = autoToken
+
+			task.spawn(function()
+				for remaining = 12, 1, -1 do
+					if not autoEnabled or token ~= autoToken then
+						return
+					end
+
+					autoState.Text = tostring(remaining) .. "s"
+					task.wait(1)
+				end
+
+				if autoEnabled and token == autoToken then
+					hop()
+				end
+			end)
+		end
+	end
+
 	
 	local flyConnection = nil
 	local platform = nil
@@ -832,32 +863,36 @@ local script = G2L["2"];
 		end
 	end
 	
-	-- AUTO HOP
 	local function toggleAuto()
 		autoEnabled = not autoEnabled
 		autoToken += 1
-	
+
+		-- SAVE STATE
+		pcall(function()
+			writefile("tdk_autohop.txt", autoEnabled and "true" or "false")
+		end)
+
 		local token = autoToken
-	
 		state(autoState, autoEnabled)
-	
+
 		if autoEnabled then
 			task.spawn(function()
 				for remaining = 12, 1, -1 do
 					if not autoEnabled or token ~= autoToken then
 						return
 					end
-	
+
 					autoState.Text = tostring(remaining) .. "s"
 					task.wait(1)
 				end
-	
+
 				if autoEnabled and token == autoToken then
 					hop()
 				end
 			end)
 		end
 	end
+
 	
 	-- MUTE
 	local function toggleMute(enabled)
@@ -1079,7 +1114,7 @@ local script = G2L["2"];
 			toggleJump(true)
 		end
 	end)
-	
+	loadAutoHop()
 	print("[TDKsModMenu] Enhanced local menu loaded - draggable")
 end;
 task.spawn(C_2);
